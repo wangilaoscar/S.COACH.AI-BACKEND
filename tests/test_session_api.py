@@ -1,8 +1,13 @@
+
 import pytest
 
 from fastapi.testclient import TestClient
+from sqlalchemy import delete
+
 from app.main import app
 from app.api.routes import sessions
+from app.db.database import SessionLocal
+from app.db.models import SessionModel
 
 
 client = TestClient(app)
@@ -10,9 +15,24 @@ client = TestClient(app)
 
 @pytest.fixture
 def reset_sessions():
-    sessions.repository.sessions.clear()
+    db = SessionLocal()
+
+    try:
+        db.execute(delete(SessionModel))
+        db.commit()
+    finally:
+        db.close()
+
     yield
-    sessions.repository.sessions.clear()
+
+    db = SessionLocal()
+
+    try:
+        db.execute(delete(SessionModel))
+        db.commit()
+    finally:
+        db.close()
+
 
 
 def test_full_session_lifecycle(reset_sessions):
